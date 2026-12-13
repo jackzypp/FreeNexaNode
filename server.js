@@ -156,10 +156,10 @@ rules:
 
 function singboxConfig(allNodes, host) {
   const nodes = allNodes;
-  const outbounds = nodes.map((n) => ({
-    type: 'vless', tag: n.name, server: n.server, server_port: n.port, uuid: UUID,
+  const outbounds = nodes.map((n, i) => ({
+    type: 'vless', tag: n.name, server: n.server, server_port: n.port, uuid: UUID, packet_encoding: 'xudp',
     tls: { enabled: true, server_name: host, utls: { enabled: true, fingerprint: 'chrome' } },
-    transport: { type: 'ws', path: WS_PATH, headers: { Host: host }, max_early_data: EARLY_DATA, early_data_header_name: 'Sec-WebSocket-Protocol' },
+    transport: { type: 'ws', path: `${WS_PATH}?ed=${EARLY_DATA}&n=${i + 1}`, headers: { Host: host }, max_early_data: EARLY_DATA, early_data_header_name: 'Sec-WebSocket-Protocol' },
   }));
   const tags = nodes.map((n) => n.name);
   return JSON.stringify({
