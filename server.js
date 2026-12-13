@@ -121,12 +121,12 @@ function vlessLink(node, host) {
 
 function clashConfig(nodes, host) {
   const j = JSON.stringify;
-  const proxies = nodes.map((n) => `  - ${j({
+  const proxies = nodes.map((n, i) => `  - ${j({
     name: n.name, type: 'vless', server: n.server, port: n.port, uuid: UUID, udp: true,
     tls: true, servername: host, 'client-fingerprint': 'chrome', network: n.transport,
     ...(n.transport === 'xhttp'
       ? { 'xhttp-opts': { path: XHTTP_PATH, host, mode: 'packet-up' } }
-      : { 'ws-opts': { path: WS_PATH, headers: { Host: host }, 'max-early-data': EARLY_DATA, 'early-data-header-name': 'Sec-WebSocket-Protocol' } }),
+      : { 'ws-opts': { path: `${WS_PATH}?ed=${EARLY_DATA}&n=${i + 1}`, headers: { Host: host }, 'max-early-data': EARLY_DATA, 'early-data-header-name': 'Sec-WebSocket-Protocol' } }),
   })}`).join('\n');
   const names = nodes.map((n) => j(n.name)).join(', ');
   return `mixed-port: 7890
@@ -180,7 +180,7 @@ function singboxConfig(allNodes, host) {
       { type: 'selector', tag: '节点选择', outbounds: ['自动选择', ...tags] },
       { type: 'urltest', tag: '自动选择', outbounds: tags, url: 'https://www.gstatic.com/generate_204', interval: '5m', tolerance: 50 },
       ...outbounds,
-      { type: 'direct', tag: 'direct' },
+      { type: 'direct', tag: 'direct' }, { type: 'block', tag: 'block' },
     ],
     route: {
       rule_set: [
@@ -216,7 +216,7 @@ const server = http.createServer((req, res) => {
     const target = (url.searchParams.get('target') || '').toLowerCase();
     const headers = { 'cache-control': 'no-store', 'profile-update-interval': '6' };
     let body;
-    if (['clash', 'clashmeta', 'mihomo', 'stash'].includes(target)) {
+    if (['clash-ws', 'clashws', 'openbox-clash'].includes(target)) { headers['Content-Type'] = 'text/yaml; charset=utf-8'; body = clashConfig(nodes.map((n) => ({ ...n, transport: 'ws', name: n.name.replace('XHTTP', 'WS-直连') })), host); } else if (['clash', 'clashmeta', 'mihomo', 'stash'].includes(target)) {
       headers['Content-Type'] = 'text/yaml; charset=utf-8';
       body = clashConfig(nodes, host);
     } else if (['openbox', 'ws', 'base64-ws'].includes(target)) { headers['Content-Type'] = 'text/plain; charset=utf-8'; body = Buffer.from(nodes.map((n, i) => vlessLink({ ...n, transport: 'ws', name: n.name.replace('XHTTP', 'WS-直连') }, host).replace('ed%3D2048', `ed%3D2048%26n%3D${i + 1}`)).join(String.fromCharCode(10))).toString('base64'); } else if (['singbox', 'sing-box'].includes(target)) {
@@ -238,7 +238,7 @@ const server = http.createServer((req, res) => {
       'Clash / mihomo 订阅:',
       `${base}?target=clash`, '',
       'sing-box 订阅:',
-      `${base}?target=singbox`, '', 'Open-Box 订阅(全 WS base64):', `${base}?target=openbox`, '',
+      `${base}?target=singbox`, '', 'Open-Box 订阅(全 WS base64):', `${base}?target=openbox`, '', 'Clash 全 WS 订阅(Open-Box):', `${base}?target=clash-ws`, '',
       `订阅里共 ${buildNodes(host).length} 个节点。`,
     ].join('\n'));
   }
