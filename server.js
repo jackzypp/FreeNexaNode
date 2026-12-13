@@ -155,7 +155,7 @@ rules:
 }
 
 function singboxConfig(allNodes, host) {
-  const nodes = allNodes.filter((n) => n.transport === 'ws');
+  const nodes = allNodes;
   const outbounds = nodes.map((n) => ({
     type: 'vless', tag: n.name, server: n.server, server_port: n.port, uuid: UUID,
     tls: { enabled: true, server_name: host, utls: { enabled: true, fingerprint: 'chrome' } },
