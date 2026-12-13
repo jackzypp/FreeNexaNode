@@ -219,7 +219,8 @@ const server = http.createServer((req, res) => {
     if (['clash', 'clashmeta', 'mihomo', 'stash'].includes(target)) {
       headers['Content-Type'] = 'text/yaml; charset=utf-8';
       body = clashConfig(nodes, host);
-    } else if (['singbox', 'sing-box'].includes(target)) {
+    } else if (['openbox', 'ws', 'base64-ws'].includes(target)) { headers['Content-Type'] = 'text/plain; charset=utf-8'; body = Buffer.from(nodes.map((n, i) => vlessLink({ ...n, transport: 'ws', name: n.name.replace('XHTTP', 'WS-直连') }, host).replace('ed%3D2048', `ed%3D2048%26n%3D${i + 1}`)).join('
+')).toString('base64'); } else if (['singbox', 'sing-box'].includes(target)) {
       headers['Content-Type'] = 'application/json; charset=utf-8';
       body = singboxConfig(nodes, host);
     } else {
@@ -238,7 +239,7 @@ const server = http.createServer((req, res) => {
       'Clash / mihomo 订阅:',
       `${base}?target=clash`, '',
       'sing-box 订阅:',
-      `${base}?target=singbox`, '',
+      `${base}?target=singbox`, '', 'Open-Box 订阅(全 WS base64):', `${base}?target=openbox`, '',
       `订阅里共 ${buildNodes(host).length} 个节点。`,
     ].join('\n'));
   }
